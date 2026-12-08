@@ -18,7 +18,7 @@ const STANDAARD = {
 };
 
 // Afbeelding op de factuur zolang de beheerder in de instellingen geen eigen afbeelding kiest.
-const STANDAARD_BEELD = '/factuur/bouwtekening.webp';
+const STANDAARD_BEELD = '/factuur/wagen-golf.jpg';
 
 const vandaag = () => new Date().toISOString().slice(0, 10);
 const datumNl = (iso) => (iso ? iso.split('-').reverse().join('-') : '');
