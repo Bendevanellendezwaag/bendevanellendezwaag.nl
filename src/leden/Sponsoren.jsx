@@ -949,6 +949,7 @@ function Status({ b }) {
   const chips = [];
   if (b.betaalwijze) chips.push([BETAALWIJZE[b.betaalwijze] + (b.factuurnr ? ` ${b.factuurnr}` : ''), '']);
   else if (b.factuurnr) chips.push([`Factuur ${b.factuurnr}`, '']);
+  if (b.factuurbedrag > 0) chips.push([`Op factuur € ${Number(b.factuurbedrag).toLocaleString('nl-NL')}`, 'is-grijs']);
   if (b.ontvangen) chips.push(['Ontvangen', 'is-goed']);
   else if (b.bedrag > 0) chips.push(['Open', 'is-open']);
   if (b.uitnodiging) chips.push(['Uitgenodigd', 'is-grijs']);
@@ -1135,6 +1136,12 @@ function JaarRegel({ jaar, b, zakelijk, onFactuur, opslaan }) {
             ))}
           </select>
         </label>
+        {zakelijk && (
+          <label className="ld-veld" title="Alleen invullen als er een ander bedrag op de factuur moet dan de echte bijdrage. Overzichten tellen de bijdrage.">
+            <span>Op factuur (als anders)</span>
+            <FactuurbedragVeld b={b} opslaan={(n) => zet({ factuurbedrag: n })} />
+          </label>
+        )}
         <label className="ld-veld">
           <span>Factuurnr.</span>
           <input
@@ -1158,6 +1165,31 @@ function JaarRegel({ jaar, b, zakelijk, onFactuur, opslaan }) {
         )}
       </div>
     </li>
+  );
+}
+
+// Factuurbedrag dat afwijkt van de bijdrage; leeg of gelijk aan de bijdrage = niets apart.
+function FactuurbedragVeld({ b, opslaan }) {
+  const begin = b?.factuurbedrag > 0 ? String(Number(b.factuurbedrag)).replace('.', ',') : '';
+  const [waarde, setWaarde] = useState(begin);
+  useEffect(() => setWaarde(begin), [begin]);
+  function bewaar() {
+    if (waarde.trim() === begin) return;
+    const { bedrag } = leesWaarde(waarde);
+    const n = bedrag > 0 && bedrag !== Number(b?.bedrag) ? bedrag : null;
+    if (n === null && !(b?.factuurbedrag > 0)) return setWaarde(begin);
+    opslaan(n);
+  }
+  return (
+    <input
+      className="ld-input"
+      value={waarde}
+      placeholder={b?.bedrag > 0 ? String(Number(b.bedrag)).replace('.', ',') : 'zelfde'}
+      inputMode="decimal"
+      onChange={(e) => setWaarde(e.target.value)}
+      onBlur={bewaar}
+      onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+    />
   );
 }
 

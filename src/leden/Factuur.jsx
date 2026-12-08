@@ -33,7 +33,9 @@ export default function Factuur({ sponsor, jaar, bijdrage, volgendNummer, vastle
   const [instOpen, setInstOpen] = useState(false);
   const [nummer, setNummer] = useState(bijdrage?.factuurnr || (sponsor ? volgendNummer : ''));
   const [datum, setDatum] = useState(bijdrage?.factuurdatum || vandaag());
-  const [bedrag, setBedrag] = useState(bijdrage?.bedrag > 0 ? String(Number(bijdrage.bedrag)) : '');
+  // Op de factuur kan een ander bedrag staan dan de echte bijdrage (factuurbedrag); overzichten tellen bedrag.
+  const opFactuur = bijdrage?.factuurbedrag > 0 ? bijdrage.factuurbedrag : bijdrage?.bedrag;
+  const [bedrag, setBedrag] = useState(opFactuur > 0 ? String(Number(opFactuur)) : '');
   const [zoom, setZoom] = useState(1);
 
   useEffect(() => {
@@ -68,6 +70,16 @@ export default function Factuur({ sponsor, jaar, bijdrage, volgendNummer, vastle
     document.title = titel;
   }
 
+  // Nog geen bijdrage: het factuurbedrag wordt ook de bijdrage. Wel een bijdrage en een ander
+  // bedrag op de factuur: dat komt in factuurbedrag, de bijdrage zelf blijft staan.
+  function bedragVelden() {
+    const n = Number(bedrag);
+    if (!(n > 0)) return {};
+    if (!(bijdrage?.bedrag > 0)) return { bedrag: n, natura: null, ...(bijdrage?.factuurbedrag != null ? { factuurbedrag: null } : {}) };
+    const nieuw = n === Number(bijdrage.bedrag) ? null : n;
+    return Number(bijdrage.factuurbedrag ?? 0) === Number(nieuw ?? 0) ? {} : { factuurbedrag: nieuw };
+  }
+
   async function legVast() {
     const r = await vastleggen({
       factuurnr: nummer.trim() || null,
@@ -81,7 +93,7 @@ export default function Factuur({ sponsor, jaar, bijdrage, volgendNummer, vastle
   const naam = sponsor ? sponsor.factuurnaam || sponsor.naam : '';
   const postPlaats = [sponsor?.postcode, sponsor?.plaats].filter(Boolean).join(' ');
   const opgeslagen =
-    !!bijdrage && bijdrage.factuurnr === (nummer.trim() || null) && (bijdrage.factuurdatum || '') === datum && (!(Number(bedrag) > 0) || Number(bijdrage.bedrag) === Number(bedrag));
+    !!bijdrage && bijdrage.factuurnr === (nummer.trim() || null) && (bijdrage.factuurdatum || '') === datum && (!(Number(bedrag) > 0) || Number(opFactuur) === Number(bedrag));
 
   return createPortal(
     <div className="fa-laag" role="dialog" aria-modal="true" aria-label="Factuur">

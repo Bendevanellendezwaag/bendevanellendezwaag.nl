@@ -83,6 +83,9 @@ on conflict (jaar) do nothing;
 -- Officiële naam op de factuur (bijv. 'HekoNed Engineering B.V.'); leeg = gewone naam.
 alter table public.sponsoren add column if not exists factuurnaam text;
 alter table public.sponsorbijdragen add column if not exists factuurdatum date;
+-- Bedrag op de factuur als dat afwijkt van wat de sponsor echt bijdraagt (bijv. factuur 1000,
+-- sponsoring 500). Leeg = factuur gebruikt bedrag. Overzichten tellen altijd bedrag.
+alter table public.sponsorbijdragen add column if not exists factuurbedrag numeric(10, 2) check (factuurbedrag >= 0);
 
 -- Vaste teksten en bankgegevens van de factuur: één rij.
 create table if not exists public.factuurinstellingen (
